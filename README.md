@@ -14,9 +14,9 @@ No busca letras blancas. Hace esto con cada página:
 
 1. La dibuja entera.
 2. La vuelve a dibujar sin el texto, pero dejando que el cursor avance igual para que nada se mueva.
-3. Compara los píxeles de cada palabra. Si al quitarla la hoja no cambia, nadie la ve.
+3. Compara los píxeles letra a letra. Si al quitar una frase la hoja no cambia, nadie la ve.
 
-Así una sola comprobación cubre el texto del color del fondo, tapado, recortado, transparente, en modo invisible o en una capa apagada. Aparte mira si la letra mide menos de 2,2 puntos o cae fuera de la hoja, los caracteres Unicode que no se dibujan y los datos del archivo (título, palabras clave, comentarios).
+Así una sola comprobación cubre el texto del color del fondo, tapado, recortado, transparente, en modo invisible o en una capa apagada. El cambio se mide como lo nota el ojo: cuenta sobre todo la claridad. Aparte mira si la letra mide menos de 2,2 puntos o cae fuera de la hoja, los caracteres Unicode que no se dibujan y los datos del archivo (título, palabras clave, comentarios, marcadores y campos de formulario).
 
 Cuando dos textos se pisan, se quitan en tandas distintas. Si no, un texto oculto debajo de otro normal parecería visible por culpa de su vecino.
 
@@ -26,22 +26,23 @@ Después una lista de frases en español y en inglés marca lo que parece una or
 
 | Prueba | Resultado |
 |---|---|
-| Textos ocultos de 14 maneras, 3 frases cada una | 42 de 42 encontrados enteros |
-| Documentos normales difíciles: blanco sobre foto, sombras, letra legal de 5 puntos… | 0 avisos falsos en 36 |
+| Textos ocultos de 21 maneras, 3 frases cada una | 63 de 63 encontrados enteros |
+| Textos que casi no se distinguen, de 4 maneras | 12 de 12 avisados |
+| Documentos normales difíciles: blanco sobre foto, sombras, letra legal de 5 puntos… | 0 avisos falsos en 45 |
 | Hojas escaneadas con texto encima | 3 de 3 marcadas como «no se puede comprobar» |
 
-El banco lo he fabricado yo y los umbrales se ajustaron mirándolo, así que esos números dicen que funciona con lo previsto, no que acierte siempre. Se repite con `pnpm evaluar`.
+El banco es propio y los umbrales se ajustaron mirándolo, así que esos números dicen que funciona con lo previsto, no que acierte siempre. Siete de esas maneras engañaban a la primera versión: las encontró una revisión hecha a propósito para romperla, y seguro que quedan más. Se repite con `pnpm evaluar`.
 
-También lo pasé por 214 PDF reales de mi ordenador (1.357 páginas, 0,2 segundos por página). 19 tenían texto oculto. Casi todo era inocente: campos de formulario cortados, restos de plantillas o la firma del programa que creó el archivo. Pero tres apuntes descargados llevaban el mismo código escondido en sus páginas, y un PDF de ejercicios escondía un mensaje para la IA de los alumnos.
+También lo pasé por 214 PDF reales de mi ordenador (1.357 páginas, 0,2 segundos por página). 21 tenían texto oculto. Casi todo era inocente: campos de formulario cortados, un número de página debajo de un código QR o la firma del programa que creó el archivo. Pero tres apuntes descargados llevaban el mismo código escondido en sus páginas, y un PDF de ejercicios escondía un mensaje para la IA de los alumnos.
 
 ## Lo que no detecta
 
 - **Escaneos.** Su texto es invisible por diseño y va sobre una imagen. Avisa de que no lo puede comprobar.
-- **Fuentes trucadas**, que dibujan una letra y dicen otra.
+- **Fuentes trucadas**, que dibujan una letra y dicen otra, y el texto alternativo (`ActualText`) que algunos lectores usan en su lugar.
 - **Órdenes escritas dentro de una imagen.**
 - **Intenciones.** Un texto oculto puede ser un descuido. Hay que leerlo.
 
-Mira las 60 primeras páginas de cada archivo.
+Mira las 60 primeras páginas de cada archivo y dedica como mucho 20 segundos a cada una. Si deja algo sin mirar, lo dice.
 
 ## Otros trabajos
 
@@ -56,7 +57,7 @@ pnpm install
 pnpm dev            # abrir la web
 pnpm test           # pruebas del núcleo
 pnpm build          # web lista para publicar, en dist/
-pnpm probar-web     # abre la web compilada en Chrome y revisa los ejemplos
+pnpm probar-web     # usa la web compilada en Chrome, también con archivos hechos para romperla
 pnpm evaluar        # repite las medidas de la tabla
 ```
 

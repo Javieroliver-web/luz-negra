@@ -27,7 +27,7 @@ for (let i = 0; i <= 60; i++) { await lampara(30 + 45 * suave(i / 60), 86); awai
 // 4. Toda la hoja encendida
 await hoja.evaluate(() => document.querySelector<HTMLElement>("#todo")!.click()); await foto(50);
 // 5. Los avisos
-await hoja.evaluate(() => document.querySelector("#lectura")!.scrollIntoView()); await hoja.evaluate(() => scrollBy(0, -30)); await foto(75);
+await hoja.evaluate(() => document.querySelector("#avisos")!.scrollIntoView()); await hoja.evaluate(() => scrollBy(0, -30)); await foto(75);
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "25", "-i", `${sal}/f/%04d.jpg`, "-vf", `scale=${W}:${H},format=yuv420p`, "-c:v", "libx264", "-crf", "18", "-movflags", "+faststart", `${sal}/luz-negra.mp4`]);
 
 const ancha = await chrome.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1.5 });

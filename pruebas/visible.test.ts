@@ -1,44 +1,46 @@
 import { describe, expect, it } from "vitest";
-import { comparar, repartir, type Caja } from "../src/nucleo/visible";
+import { comparar, repartir, SIN_TANDA, type Caja } from "../src/nucleo/visible";
 
-const lienzo = (w: number, h: number, rgb: number[]) => {
-  const d = new Uint8ClampedArray(w * h * 4);
-  for (let i = 0; i < d.length; i += 4) d.set([...rgb, 255], i);
-  return { data: d, width: w, height: h };
+const lienzo = (rgb: number[], w = 60, h = 30) => {
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < data.length; i += 4) data.set([...rgb, 255], i);
+  return { data, width: w, height: h };
 };
-const pintar = (l: ReturnType<typeof lienzo>, c: Caja, rgb: number[]) => {
-  for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) l.data.set([...rgb, 255], (y * l.width + x) * 4);
+const pintar = (l: ReturnType<typeof lienzo>, x0: number, y0: number, x1: number, y1: number, rgb: number[]) => {
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) l.data.set([...rgb, 255], (y * l.width + x) * 4);
+  return l;
 };
-const caja = { x0: 10, y0: 10, x1: 40, y1: 22 };
+const BLANCO = [255, 255, 255], NEGRO = [0, 0, 0];
+const letras: Caja[] = [0, 1, 2, 3].map((n) => ({ x0: 10 + n * 10, y0: 10, x1: 20 + n * 10, y1: 22 }));
 
 describe("comparar con y sin el texto", () => {
-  it("si quitar el texto no cambia nada, no se ve", () => {
-    expect(comparar(lienzo(50, 30, [255, 255, 255]), lienzo(50, 30, [255, 255, 255]), caja).cambio).toBe(0);
+  it("si quitar el texto no cambia nada, no se ve", () => expect(comparar(lienzo(BLANCO), lienzo(BLANCO), letras)).toMatchObject({ cambio: 0, letras: 0, alto: 0 }));
+  it("cuenta en cuántas letras se nota y en qué parte del alto", () => {
+    const con = pintar(pintar(lienzo(BLANCO), 12, 12, 18, 21, NEGRO), 22, 12, 28, 21, NEGRO);
+    expect(comparar(con, lienzo(BLANCO), letras)).toMatchObject({ cambio: 255, letras: 0.5, alto: 0.75 });
   });
-  it("mide cuánto cambia si el texto se ve", () => {
-    const con = lienzo(50, 30, [255, 255, 255]);
-    pintar(con, { x0: 12, y0: 12, x1: 20, y1: 20 }, [0, 0, 0]);
-    const r = comparar(con, lienzo(50, 30, [255, 255, 255]), caja);
-    expect(r.cambio).toBe(255);
-    expect(r.parte).toBeCloseTo(64 / 360, 2);
+  it("una raya que cruza un texto invisible cambia muy poco alto", () => expect(comparar(pintar(lienzo(BLANCO), 0, 15, 60, 16, NEGRO), lienzo(BLANCO), letras).alto).toBeLessThan(0.1));
+  it("un cambio solo de azul pesa mucho menos que uno de claridad", () => {
+    expect(comparar(pintar(lienzo(BLANCO), 10, 10, 50, 22, [255, 255, 204]), lienzo(BLANCO), letras).cambio).toBeLessThan(25);
+    expect(comparar(pintar(lienzo(BLANCO), 10, 10, 50, 22, [204, 204, 204]), lienzo(BLANCO), letras).cambio).toBe(51);
   });
-  it("ignora los cambios de fuera de la caja y las cajas que se salen", () => {
-    const con = lienzo(50, 30, [255, 255, 255]);
-    pintar(con, { x0: 0, y0: 0, x1: 5, y1: 5 }, [0, 0, 0]);
-    expect(comparar(con, lienzo(50, 30, [255, 255, 255]), caja).cambio).toBe(0);
-    expect(comparar(con, con, { x0: -90, y0: 0, x1: -10, y1: 9 }).parte).toBe(0);
-  });
-  it("sabe si debajo había dibujo (hoja escaneada) o papel liso", () => {
-    const foto = lienzo(50, 30, [255, 255, 255]);
-    pintar(foto, { x0: 12, y0: 12, x1: 24, y1: 20 }, [20, 20, 20]);
-    expect(comparar(foto, foto, caja).fondoConDibujo).toBe(true);
-    expect(comparar(lienzo(50, 30, [9, 9, 9]), lienzo(50, 30, [9, 9, 9]), caja).fondoConDibujo).toBe(false);
+  it("las cajas de fuera de la hoja no cuentan", () => expect(comparar(lienzo(NEGRO), lienzo(BLANCO), [{ x0: -90, y0: 0, x1: -10, y1: 9 }]).letras).toBe(0));
+  it("sabe si debajo había dibujo o papel liso", () => {
+    const foto = pintar(lienzo(BLANCO), 12, 12, 24, 20, [20, 20, 20]);
+    expect(comparar(foto, foto, letras).fondoConDibujo).toBe(true);
+    expect(comparar(lienzo([9, 9, 9]), lienzo([9, 9, 9]), letras).fondoConDibujo).toBe(false);
   });
 });
 
 describe("repartir en tandas", () => {
-  it("lo que no se pisa va en la misma tanda y lo que se pisa, en otra", () => {
-    const c = (x: number, y = 0): Caja => ({ x0: x, y0: y, x1: x + 10, y1: y + 10 });
-    expect(repartir([c(0), c(20), c(2), c(0, 50)])).toEqual([0, 0, 1, 0]);
+  const t = (texto: string, x: number, y = 0) => ({ texto, caja: { x0: x, y0: y, x1: x + 20, y1: y + 10 } });
+  it("lo que no se pisa va junto, lo que se pisa va aparte y las copias van con su original", () =>
+    expect(repartir([t("a", 0), t("b", 30), t("c", 5), t("d", 0, 50), t("a", 1)], 8)).toEqual([0, 0, 1, 0, 0]));
+  it("lo que no cabe se queda sin tanda en vez de colarse con un vecino", () =>
+    expect(repartir(["a", "b", "c", "d"].map((x) => t(x, 0)), 2)).toEqual([0, 1, SIN_TANDA, SIN_TANDA]));
+  it("no se atasca con miles de textos en el mismo sitio", () => {
+    const antes = performance.now();
+    repartir(Array.from({ length: 40_000 }, (_, i) => t(`t${i}`, 0)), 24);
+    expect(performance.now() - antes).toBeLessThan(1500);
   });
 });

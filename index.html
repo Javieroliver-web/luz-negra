@@ -27,6 +27,7 @@
       <h1 id="titular" aria-live="polite">Lo que la IA lee en un PDF y tú no ves</h1>
       <p id="detalle">Abre un PDF o pásale la lámpara al de ejemplo. El archivo no sale de tu navegador.</p>
     </section>
+    <section id="avisos" aria-label="Avisos"></section>
     <section class="mostrador" aria-label="El documento, tal como lo ves">
       <div class="mandos">
         <button type="button" id="todo" aria-pressed="false">Encender toda la hoja</button>
@@ -34,15 +35,14 @@
       </div>
       <div id="hojas"></div>
     </section>
-    <section class="lectura" id="lectura" aria-label="Lo que lee la IA">
-      <div id="avisos"></div>
-      <div class="titulo-texto"><h2>Todo lo que lee la IA</h2><button type="button" id="copiar">Copiar sin lo oculto</button></div>
-      <div id="texto" tabindex="0"></div>
+    <section class="lectura" id="lectura" aria-label="El texto que lee la IA">
+      <div class="titulo-texto"><h2>El texto que lee la IA</h2><button type="button" id="copiar">Copiar sin lo oculto</button></div>
+      <div id="texto" tabindex="0" role="region" aria-label="Texto del PDF"></div>
     </section>
     <section class="explica">
       <div><h2>Cómo lo sabe</h2><p>No busca letras blancas. Dibuja cada página con el texto y sin él, y compara los píxeles. Si al quitar una frase la hoja no cambia, esa frase no la ve nadie, pero un programa la sigue leyendo.</p></div>
       <div><h2>Por qué importa</h2><p>Cuando le pides a una IA que resuma un PDF, lee el texto que lleva dentro el archivo. Alguien puede esconder ahí una orden para que recomiende un currículum o dé por buena una factura.</p></div>
-      <div><h2>Lo que no puede ver</h2><p>El texto de una hoja escaneada no se puede comprobar así. Tampoco detecta una fuente trucada que dibuje una letra y diga otra. Y un texto oculto puede ser inocente: léelo antes de sacar conclusiones.</p></div>
+      <div><h2>Lo que no puede ver</h2><p>El texto de una hoja escaneada no se puede comprobar así. Tampoco detecta una fuente trucada que dibuje una letra y diga otra, ni el texto alternativo que algunos programas leen en su lugar. Y un texto oculto puede ser inocente: léelo antes de sacar conclusiones.</p></div>
     </section>
   </main>
   <footer><p>Tu PDF se analiza en este navegador. La página tiene bloqueadas las conexiones con otras webs.</p></footer>

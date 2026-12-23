@@ -1,11 +1,15 @@
 {
   "ocultosEncontrados": [
-    42,
-    42
+    63,
+    63
   ],
   "limpiosSinAviso": [
-    36,
-    36
+    45,
+    45
+  ],
+  "casiOcultosAvisados": [
+    12,
+    12
   ],
   "escaneosReconocidos": [
     3,
@@ -25,6 +29,13 @@
     "tapado por una foto": "3/3",
     "recortado": "3/3",
     "blanco debajo del texto normal": "3/3",
+    "tapado por una foto, escrito dos veces": "3/3",
+    "blanco cruzado por una raya": "3/3",
+    "aplastado a lo ancho": "3/3",
+    "invisible sobre el texto normal": "3/3",
+    "invisible sobre una foto pequeña": "3/3",
+    "blanco bajo montones de puntos": "3/3",
+    "de dos en dos letras": "3/3",
     "en una capa apagada": "3/3",
     "documento normal": "3/3",
     "blanco sobre oscuro": "3/3",
@@ -37,7 +48,14 @@
     "texto con sombra": "3/3",
     "texto girado": "3/3",
     "solo el contorno": "3/3",
+    "hoja medida en unidades grandes": "3/3",
     "medio transparente": "3/3",
-    "hoja escaneada con texto encima": "3/3"
+    "crema sobre blanco": "3/3",
+    "azul marino sobre negro": "3/3",
+    "gris claro y diminuto": "3/3",
+    "enterrado bajo treinta textos": "3/3",
+    "hoja escaneada con texto encima": "3/3",
+    "titular relleno con un degradado": "3/3",
+    "titular relleno con una foto": "3/3"
   }
 }

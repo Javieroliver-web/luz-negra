@@ -22,16 +22,23 @@ button, .abrir { font: inherit; color: inherit; cursor: pointer; }
 .abrir:hover { background: var(--uv-medio); }
 .abrir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 
-main { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0 clamp(1.5rem, 4vw, 4rem); padding: 0 clamp(1rem, 4vw, 3.5rem); }
+main { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; gap: 0 clamp(1.5rem, 4vw, 4rem); padding: 0 clamp(1rem, 4vw, 3.5rem); }
 .veredicto { grid-column: 1 / -1; padding: clamp(1.2rem, 3vw, 2.6rem) 0 clamp(1.4rem, 3vw, 2.4rem); }
 h1 { font-size: clamp(2.1rem, 5.2vw, 4.5rem); line-height: 1; letter-spacing: -.045em; font-weight: 700; max-width: 17ch; text-wrap: balance; }
 #detalle { margin-top: 1rem; font-size: 1.15rem; max-width: 62ch; color: var(--tinta-suave); }
+
+.mostrador { grid-column: 1; grid-row: 2 / span 2; }
+#avisos, .lectura { grid-column: 2; }
+#avisos { grid-row: 2; }
+.lectura { grid-row: 3; }
+main.vacio > :is(.mostrador, .lectura, #avisos) { visibility: hidden; }
+main.vacio { min-height: 75vh; }
 
 .mandos { display: flex; align-items: center; gap: 1rem; margin-bottom: .8rem; min-height: 2.6rem; }
 #todo { background: none; border: 2px solid var(--tinta); border-radius: 4px; padding: .4rem 1rem; font-weight: 600; }
 #todo[aria-pressed="true"] { background: var(--uv); color: var(--brilla); border-color: var(--uv); }
 #pista { color: var(--tinta-suave); }
-.hoja { position: relative; margin: 0 0 1.5rem; background: var(--papel); overflow: hidden; touch-action: pan-y; cursor: none; box-shadow: 0 1.5rem 2.5rem -1.5rem #1b0f5280; }
+.hoja { position: relative; margin: 0 0 1.5rem; background: var(--papel); overflow: hidden; touch-action: pan-y pinch-zoom; cursor: none; box-shadow: 0 1.5rem 2.5rem -1.5rem #1b0f5280; }
 .hoja > img, .uv > img { display: block; width: 100%; height: 100%; }
 .uv, .uv > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .uv { isolation: isolate; background: #7d68ee; --m: radial-gradient(circle var(--radio) at var(--lx, 50%) var(--ly, 82%), #000 88%, #0000 100%); -webkit-mask-image: var(--m); mask-image: var(--m); }
@@ -58,8 +65,8 @@ h1 { font-size: clamp(2.1rem, 5.2vw, 4.5rem); line-height: 1; letter-spacing: -.
 .aviso .nota { margin-top: .6rem; }
 .aviso.suave { background: var(--claro); color: var(--tinta); }
 .aviso.suave blockquote { color: var(--tinta); }
-.titulo-texto { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .4rem 1rem; margin: 1.8rem 0 .7rem; }
-#avisos:empty + .titulo-texto { margin-top: 0; min-height: 2.6rem; }
+.titulo-texto { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .4rem 1rem; margin: 0 0 .7rem; min-height: 2.6rem; }
+#avisos:not(:empty) { margin-bottom: 1.8rem; }
 h2 { font-size: 1.35rem; letter-spacing: -.02em; line-height: 1.2; }
 #copiar { background: none; border: 0; padding: .3rem 0; font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
 #texto { background: var(--claro); padding: 1.3rem; border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 70vh; overflow: auto; }
@@ -75,7 +82,7 @@ footer { padding: 1.2rem clamp(1rem, 4vw, 3.5rem) 2rem; color: var(--tinta-suave
 
 @media (max-width: 860px) {
   :root { --radio: 95px; }
-  main { grid-template-columns: minmax(0, 1fr); }
+  main { display: flex; flex-direction: column; align-items: stretch; }
   .ejemplos { margin-left: 0; order: 3; width: 100%; }
   .abrir { margin-left: auto; }
   .lectura { margin-top: 1rem; }

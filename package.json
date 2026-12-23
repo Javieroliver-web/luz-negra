@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "ejemplos": "tsx herramientas/crear-ejemplos.ts",
     "test": "vitest run",
-    "probar-web": "tsx pruebas/web.ts",
+    "probar-web": "tsx pruebas/web.ts && tsx pruebas/uso.ts",
     "evaluar": "tsx evaluacion/evaluar.ts"
   },
   "dependencies": {
