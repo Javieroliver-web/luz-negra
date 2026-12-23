@@ -1,0 +1,84 @@
+:root {
+  --sala: #d6cff6; --claro: #f1eeff; --tinta: #1b0f52; --tinta-suave: #4b3f86; --papel: #fff;
+  --uv: #160859; --uv-medio: #3a1fc4; --brilla: #e9ff5a; --orden: #ff8a6b; --radio: 165px;
+  font-family: "Familjen Grotesk Variable", system-ui, sans-serif; color: var(--tinta); background: var(--sala); line-height: 1.5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, p { margin: 0; }
+button, .abrir { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible, .abrir:focus-within { outline: 3px solid var(--uv-medio); outline-offset: 3px; }
+.saltar { position: absolute; left: -999px; }
+.saltar:focus { left: 1rem; top: 1rem; z-index: 9; background: var(--claro); padding: .5rem 1rem; }
+
+.cabecera { display: flex; align-items: center; gap: 1rem 2.5rem; flex-wrap: wrap; padding: 1.1rem clamp(1rem, 4vw, 3.5rem); }
+.marca { font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; }
+.ejemplos { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem 1.1rem; margin-left: auto; }
+.ejemplos span { color: var(--tinta-suave); }
+.ejemplos button { background: none; border: 0; padding: .35rem 0; border-bottom: 2px solid transparent; }
+.ejemplos button:hover { border-color: var(--tinta-suave); }
+.ejemplos button[aria-current] { font-weight: 700; border-color: var(--tinta); }
+.abrir { position: relative; background: var(--tinta); color: var(--claro); padding: .65rem 1.25rem; font-weight: 600; border-radius: 4px; }
+.abrir:hover { background: var(--uv-medio); }
+.abrir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+
+main { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0 clamp(1.5rem, 4vw, 4rem); padding: 0 clamp(1rem, 4vw, 3.5rem); }
+.veredicto { grid-column: 1 / -1; padding: clamp(1.2rem, 3vw, 2.6rem) 0 clamp(1.4rem, 3vw, 2.4rem); }
+h1 { font-size: clamp(2.1rem, 5.2vw, 4.5rem); line-height: 1; letter-spacing: -.045em; font-weight: 700; max-width: 17ch; text-wrap: balance; }
+#detalle { margin-top: 1rem; font-size: 1.15rem; max-width: 62ch; color: var(--tinta-suave); }
+
+.mandos { display: flex; align-items: center; gap: 1rem; margin-bottom: .8rem; min-height: 2.6rem; }
+#todo { background: none; border: 2px solid var(--tinta); border-radius: 4px; padding: .4rem 1rem; font-weight: 600; }
+#todo[aria-pressed="true"] { background: var(--uv); color: var(--brilla); border-color: var(--uv); }
+#pista { color: var(--tinta-suave); }
+.hoja { position: relative; margin: 0 0 1.5rem; background: var(--papel); overflow: hidden; touch-action: pan-y; cursor: none; box-shadow: 0 1.5rem 2.5rem -1.5rem #1b0f5280; }
+.hoja > img, .uv > img { display: block; width: 100%; height: 100%; }
+.uv, .uv > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.uv { isolation: isolate; background: #7d68ee; --m: radial-gradient(circle var(--radio) at var(--lx, 50%) var(--ly, 82%), #000 88%, #0000 100%); -webkit-mask-image: var(--m); mask-image: var(--m); }
+.uv > img { mix-blend-mode: multiply; }
+.uv::after { content: ""; position: absolute; inset: 0; background: var(--uv); opacity: .74; }
+.uv > svg { overflow: visible; z-index: 1; }
+.uv text { fill: var(--brilla); font-family: "Familjen Grotesk Variable", system-ui, sans-serif; font-weight: 600; }
+.uv text.orden { fill: var(--orden); }
+.uv rect { fill: var(--uv); }
+.todo .uv { -webkit-mask-image: none; mask-image: none; }
+.todo .hoja { cursor: default; }
+.hoja.barrido .uv { animation: barrer 1.8s cubic-bezier(.3, .1, .2, 1) both; }
+@property --ly { syntax: "<percentage>"; inherits: true; initial-value: 82%; }
+@property --lx { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+@keyframes barrer { from { --lx: 85%; --ly: 8%; } }
+.numero { margin: -1rem 0 1.5rem; color: var(--tinta-suave); }
+
+.aviso { background: var(--uv); color: #dcd4ff; padding: 1.1rem 1.3rem 1.2rem; margin-bottom: .6rem; border-radius: 4px; }
+.aviso p:first-child { display: flex; justify-content: space-between; gap: 1rem; }
+.aviso blockquote { margin: .45rem 0 0; font-size: 1.2rem; line-height: 1.35; color: var(--brilla); font-weight: 500; overflow-wrap: anywhere; max-height: 11.5rem; overflow: auto; }
+.aviso.orden blockquote { color: var(--orden); }
+.aviso button { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: .2em; white-space: nowrap; }
+.aviso :focus-visible { outline-color: var(--brilla); }
+.aviso .nota { margin-top: .6rem; }
+.aviso.suave { background: var(--claro); color: var(--tinta); }
+.aviso.suave blockquote { color: var(--tinta); }
+.titulo-texto { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .4rem 1rem; margin: 1.8rem 0 .7rem; }
+#avisos:empty + .titulo-texto { margin-top: 0; min-height: 2.6rem; }
+h2 { font-size: 1.35rem; letter-spacing: -.02em; line-height: 1.2; }
+#copiar { background: none; border: 0; padding: .3rem 0; font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
+#texto { background: var(--claro); padding: 1.3rem; border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 70vh; overflow: auto; }
+#texto mark { background: var(--uv); color: var(--brilla); padding: .08em .3em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+#texto mark.orden { color: var(--orden); }
+#texto mark.tenue { background: #c3b8f5; color: var(--tinta); }
+
+.explica { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 2rem clamp(1.5rem, 4vw, 4rem); padding: 3.5rem 0 2.5rem; }
+.explica p { margin-top: .6rem; max-width: 52ch; }
+footer { padding: 1.2rem clamp(1rem, 4vw, 3.5rem) 2rem; color: var(--tinta-suave); }
+#soltar { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: #160859e6; color: var(--brilla); font-size: clamp(2rem, 6vw, 4.5rem); font-weight: 700; letter-spacing: -.03em; }
+#soltar[hidden] { display: none; }
+
+@media (max-width: 860px) {
+  :root { --radio: 95px; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  .ejemplos { margin-left: 0; order: 3; width: 100%; }
+  .abrir { margin-left: auto; }
+  .lectura { margin-top: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .hoja.barrido .uv { animation: none; } }
+@media (forced-colors: active) { #texto mark, .aviso { border: 2px solid; } }

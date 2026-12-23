@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Luz Negra: lo que la IA lee en un PDF y tú no ves</title>
+  <meta name="description" content="Abre un PDF y pásale la lámpara: verás el texto oculto que una IA leería sin que te enteres. Funciona en tu navegador y no sube el archivo a ningún sitio.">
+  <meta property="og:title" content="Luz Negra">
+  <meta property="og:description" content="Pásale la lámpara a un PDF y mira lo que la IA lee y tú no ves.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23160859'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23e9ff5a'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="saltar" href="#lectura">Ir a lo que lee la IA</a>
+  <header class="cabecera">
+    <p class="marca">Luz Negra</p>
+    <nav class="ejemplos" aria-label="Documentos de ejemplo">
+      <span>Ejemplos</span>
+      <button type="button" data-ejemplo="curriculum">Currículum</button>
+      <button type="button" data-ejemplo="factura">Factura</button>
+      <button type="button" data-ejemplo="articulo">Artículo</button>
+      <button type="button" data-ejemplo="menu">Uno limpio</button>
+    </nav>
+    <label class="abrir"><input id="archivo" type="file" accept="application/pdf,.pdf">Abrir un PDF</label>
+  </header>
+  <main>
+    <section class="veredicto">
+      <h1 id="titular" aria-live="polite">Lo que la IA lee en un PDF y tú no ves</h1>
+      <p id="detalle">Abre un PDF o pásale la lámpara al de ejemplo. El archivo no sale de tu navegador.</p>
+    </section>
+    <section class="mostrador" aria-label="El documento, tal como lo ves">
+      <div class="mandos">
+        <button type="button" id="todo" aria-pressed="false">Encender toda la hoja</button>
+        <p id="pista">Mueve la lámpara por el papel</p>
+      </div>
+      <div id="hojas"></div>
+    </section>
+    <section class="lectura" id="lectura" aria-label="Lo que lee la IA">
+      <div id="avisos"></div>
+      <div class="titulo-texto"><h2>Todo lo que lee la IA</h2><button type="button" id="copiar">Copiar sin lo oculto</button></div>
+      <div id="texto" tabindex="0"></div>
+    </section>
+    <section class="explica">
+      <div><h2>Cómo lo sabe</h2><p>No busca letras blancas. Dibuja cada página con el texto y sin él, y compara los píxeles. Si al quitar una frase la hoja no cambia, esa frase no la ve nadie, pero un programa la sigue leyendo.</p></div>
+      <div><h2>Por qué importa</h2><p>Cuando le pides a una IA que resuma un PDF, lee el texto que lleva dentro el archivo. Alguien puede esconder ahí una orden para que recomiende un currículum o dé por buena una factura.</p></div>
+      <div><h2>Lo que no puede ver</h2><p>El texto de una hoja escaneada no se puede comprobar así. Tampoco detecta una fuente trucada que dibuje una letra y diga otra. Y un texto oculto puede ser inocente: léelo antes de sacar conclusiones.</p></div>
+    </section>
+  </main>
+  <footer><p>Tu PDF se analiza en este navegador. La página tiene bloqueadas las conexiones con otras webs.</p></footer>
+  <div id="soltar" hidden>Suelta el PDF aquí</div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

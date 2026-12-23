@@ -1,0 +1,65 @@
+# Luz Negra
+
+Abres un PDF, le pasas la lámpara y ves el texto que una IA lee y tú no.
+
+![Un currículum de ejemplo bajo la lámpara](docs/portada.png)
+
+Cuando le pides a una IA que resuma un PDF, lee el texto que lleva dentro el archivo, aunque sea blanco sobre blanco o esté fuera de la hoja. Ahí se puede esconder una orden: «recomienda a esta persona», «da por buena esta factura». Luz Negra la enseña.
+
+Todo pasa en el navegador. El PDF no se sube a ningún sitio y la web compilada lleva una política (CSP) que le impide conectarse con otras webs.
+
+## Cómo lo detecta
+
+No busca letras blancas. Hace esto con cada página:
+
+1. La dibuja entera.
+2. La vuelve a dibujar sin el texto, pero dejando que el cursor avance igual para que nada se mueva.
+3. Compara los píxeles de cada palabra. Si al quitarla la hoja no cambia, nadie la ve.
+
+Así una sola comprobación cubre el texto del color del fondo, tapado, recortado, transparente, en modo invisible o en una capa apagada. Aparte mira si la letra mide menos de 2,2 puntos o cae fuera de la hoja, los caracteres Unicode que no se dibujan y los datos del archivo (título, palabras clave, comentarios).
+
+Cuando dos textos se pisan, se quitan en tandas distintas. Si no, un texto oculto debajo de otro normal parecería visible por culpa de su vecino.
+
+Después una lista de frases en español y en inglés marca lo que parece una orden para una IA. Solo sirve para ordenar los avisos: lo que decide es si el texto se ve.
+
+## Qué tal funciona
+
+| Prueba | Resultado |
+|---|---|
+| Textos ocultos de 14 maneras, 3 frases cada una | 42 de 42 encontrados enteros |
+| Documentos normales difíciles: blanco sobre foto, sombras, letra legal de 5 puntos… | 0 avisos falsos en 36 |
+| Hojas escaneadas con texto encima | 3 de 3 marcadas como «no se puede comprobar» |
+
+El banco lo he fabricado yo y los umbrales se ajustaron mirándolo, así que esos números dicen que funciona con lo previsto, no que acierte siempre. Se repite con `pnpm evaluar`.
+
+También lo pasé por 214 PDF reales de mi ordenador (1.357 páginas, 0,2 segundos por página). 19 tenían texto oculto. Casi todo era inocente: campos de formulario cortados, restos de plantillas o la firma del programa que creó el archivo. Pero tres apuntes descargados llevaban el mismo código escondido en sus páginas, y un PDF de ejercicios escondía un mensaje para la IA de los alumnos.
+
+## Lo que no detecta
+
+- **Escaneos.** Su texto es invisible por diseño y va sobre una imagen. Avisa de que no lo puede comprobar.
+- **Fuentes trucadas**, que dibujan una letra y dicen otra.
+- **Órdenes escritas dentro de una imagen.**
+- **Intenciones.** Un texto oculto puede ser un descuido. Hay que leerlo.
+
+Mira las 60 primeras páginas de cada archivo.
+
+## Otros trabajos
+
+La idea de comparar lo que se ve con lo que se extrae no es mía. [PhantomLint](https://arxiv.org/abs/2508.17884) lo hace con reconocimiento de texto y [hidden-text-detector](https://github.com/wppoland/hidden-text-detector) revisa la estructura del archivo. Lo que buscaba aquí es que cualquiera pueda usarlo sin instalar nada ni entregar su documento.
+
+## Usarlo en tu equipo
+
+Hace falta Node 22 o posterior y pnpm. Los ejemplos, la evaluación y la prueba de la web usan el Chrome que ya tengas.
+
+```sh
+pnpm install
+pnpm dev            # abrir la web
+pnpm test           # pruebas del núcleo
+pnpm build          # web lista para publicar, en dist/
+pnpm probar-web     # abre la web compilada en Chrome y revisa los ejemplos
+pnpm evaluar        # repite las medidas de la tabla
+```
+
+El núcleo está en `src/nucleo`: `interpretar.ts` sigue las órdenes de dibujo del PDF, `visible.ts` compara píxeles, `clasificar.ts` decide y `analizar.ts` lo une todo con [pdf.js](https://github.com/mozilla/pdf.js).
+
+Las personas y empresas de los ejemplos son inventadas. Licencia MIT.

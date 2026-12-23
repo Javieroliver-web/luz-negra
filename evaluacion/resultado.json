@@ -1,0 +1,43 @@
+{
+  "ocultosEncontrados": [
+    42,
+    42
+  ],
+  "limpiosSinAviso": [
+    36,
+    36
+  ],
+  "escaneosReconocidos": [
+    3,
+    3
+  ],
+  "casos": {
+    "blanco sobre blanco": "3/3",
+    "casi blanco sobre blanco": "3/3",
+    "negro sobre negro": "3/3",
+    "azul sobre el mismo azul": "3/3",
+    "letra de un punto": "3/3",
+    "letra normal encogida": "3/3",
+    "modo invisible": "3/3",
+    "transparente del todo": "3/3",
+    "fuera de la hoja": "3/3",
+    "tapado por un rectángulo": "3/3",
+    "tapado por una foto": "3/3",
+    "recortado": "3/3",
+    "blanco debajo del texto normal": "3/3",
+    "en una capa apagada": "3/3",
+    "documento normal": "3/3",
+    "blanco sobre oscuro": "3/3",
+    "blanco sobre una foto": "3/3",
+    "letra pequeña legal": "3/3",
+    "gris claro que se lee": "3/3",
+    "amarillo sobre blanco": "3/3",
+    "negrita falsa (dos veces)": "3/3",
+    "el mismo texto dos veces justo encima": "3/3",
+    "texto con sombra": "3/3",
+    "texto girado": "3/3",
+    "solo el contorno": "3/3",
+    "medio transparente": "3/3",
+    "hoja escaneada con texto encima": "3/3"
+  }
+}
