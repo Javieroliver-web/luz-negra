@@ -6,7 +6,12 @@ import { analizar, type Informe, type Pagina } from "./nucleo/analizar";
 import { EXPLICACION, textoLimpio, type Hallazgo } from "./nucleo/clasificar";
 import { resumir, sinComprobarAlaVista } from "./resumen";
 
-pdfjs.GlobalWorkerOptions.workerSrc = urlWorker;
+// El lector de PDF se guarda al abrir la página. Así se puede quitar la conexión y seguir usándola: es la forma más
+// fácil de comprobar que el archivo no sale de aquí. Además, un worker hecho desde un blob hereda la política de la página.
+const lector = fetch(urlWorker).then(async (r) => {
+  if (!r.ok) throw new Error(`lector ${r.status}`);
+  pdfjs.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([await r.text()], { type: "text/javascript" }));
+}).catch(() => { pdfjs.GlobalWorkerOptions.workerSrc = urlWorker; });
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const SVG = "http://www.w3.org/2000/svg";
@@ -152,6 +157,7 @@ async function abrir(datos: Promise<ArrayBuffer>, nombre: string) {
   delete document.body.dataset.listo;
   vaciar("Mirando el PDF", nombre);
   try {
+    await lector;
     const nuevo = await analizar(await datos, (h, t) => { if (!signal.aborted && t > 1) detalle.textContent = `${nombre}, página ${h + 1} de ${t}`; }, signal);
     if (signal.aborted) return;
     const r = resumir(nuevo);

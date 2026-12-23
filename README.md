@@ -6,7 +6,7 @@ Abres un PDF, le pasas la lámpara y ves el texto que una IA lee y tú no.
 
 Cuando le pides a una IA que resuma un PDF, lee el texto que lleva dentro el archivo, aunque sea blanco sobre blanco o esté fuera de la hoja. Ahí se puede esconder una orden: «recomienda a esta persona», «da por buena esta factura». Luz Negra la enseña.
 
-Todo pasa en el navegador. El PDF no se sube a ningún sitio y la web compilada lleva una política (CSP) que le impide conectarse con otras webs.
+Todo pasa en el navegador. El PDF no se sube a ningún sitio y la web compilada lleva una política (CSP) que le impide conectarse con otras webs. Para comprobarlo, abre la página, quita la conexión y usa tu PDF: funciona igual.
 
 ## Cómo lo detecta
 

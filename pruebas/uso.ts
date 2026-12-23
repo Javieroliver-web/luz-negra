@@ -94,6 +94,18 @@ comprobar("el proceso del PDF", delWorker === "bloqueado" && llamadas === 0, [de
 espia.close();
 await h.close();
 
+console.log("Sin conexión");
+const c = await chrome.newContext(), s = await c.newPage();
+await s.goto(`${RAIZ}?ejemplo=menu`);
+await listo(s, "menu");
+await c.setOffline(true);
+for (const n of ["factura", "curriculum", "menu"]) {
+  await s.setInputFiles("#archivo", `public/ejemplos/${n}.pdf`);
+  await listo(s, `${n}.pdf`);
+  comprobar(`${n}: funciona igual`, (await titular(s)) === (n === "menu" ? "Lo que ves es lo que lee la IA" : ORDEN), await titular(s));
+}
+await c.close();
+
 console.log("Móvil táctil");
 const m = await nueva(390, 844, { hasTouch: true, isMobile: true });
 await m.goto(`${RAIZ}?ejemplo=curriculum`);
