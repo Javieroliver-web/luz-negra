@@ -16,6 +16,14 @@ it("solo tranquiliza cuando lo ha mirado todo", () => {
   expect(r([pagina(1)], { paginasTotales: 2, fallidas: [2] })).toMatch(/^No hay texto oculto en lo que se ha mirado .*la página 2/);
   expect(r([], { paginasTotales: 1, fallidas: [1] })).toMatch(/^Este PDF no se ha podido comprobar/);
 });
+it("unas letras sueltas que no se ven no asustan, pero tampoco se callan", () => {
+  const p = pagina(1, "oculto", "mismo-color");
+  p.hallazgos[0].suelto = true;
+  expect(r([p])).toMatch(/^Este PDF tiene alguna letra suelta que no se ve/);
+  expect(r([p, pagina(2, "sin-comprobar", "escaneo")])).toMatch(/no se pueden comprobar .*letras sueltas/);
+  expect(r([p, { ...pagina(2), ordenesVisibles: ["x"] }])).not.toMatch(/No se ha encontrado texto oculto/);
+  expect(r([p, pagina(2, "oculto", "mismo-color")])).toMatch(/^Este PDF tiene texto que tú no ves .*1 texto oculto/);
+});
 it("dice dónde está la orden sin inventárselo", () => {
   expect(r([pagina(1, "oculto", "mismo-color", true)])).toMatch(/^Este PDF le da órdenes a la IA sin que lo veas .*1 texto oculto.*leerlo\./);
   expect(r([pagina(1)], { extras: [{ sitio: "Asunto", texto: "x", ordenes: ["x"] }] })).toMatch(/van en los datos del archivo/);

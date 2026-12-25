@@ -6,7 +6,11 @@ export interface Glifo { unicode: string; width: number; isSpace?: boolean; vmet
 export interface Fuente { fontMatrix?: number[]; vertical?: boolean; isType3Font?: boolean; ascent?: number; descent?: number; bbox?: number[] | null }
 export interface Lista { fnArray: ArrayLike<number>; argsArray: ArrayLike<any> }
 /** Una palabra, o un trozo si es muy larga. `letras`: el sitio de cada letra o cifra, sin contar los signos. `pegada`: sigue a la anterior sin espacio. */
-export interface Palabra { texto: string; caja: Caja; letras: Caja[]; pegada: boolean }
+export interface Palabra {
+  texto: string; caja: Caja; letras: Caja[]; pegada: boolean;
+  /** Todo lo que se dibuja, signo a signo, para poder separar lo que se ve de lo que no dentro de la misma palabra. */
+  glifos?: [texto: string, caja: Caja][];
+}
 /** Un texto tal como lo escribe el PDF: una sola orden de «pinta estas letras». */
 export interface Trozo {
   op: number; texto: string; palabras: Palabra[]; caja: Caja;
@@ -141,8 +145,8 @@ export function interpretar(lista: Lista, vista: number[], fuenteDe: (nombre: st
         const previa: Palabra | null = actual, esLetra = /[\p{L}\p{N}]/u.test(u);
         if (previa && (previa.texto.length >= MAX_LETRAS_JUNTAS || SIN_ESPACIOS.test(u))) { cortar(); pegada = true; }
         const sigue = actual as Palabra | null;
-        if (sigue) { sigue.texto += u; sigue.caja = unir(sigue.caja, c); if (esLetra) sigue.letras.push(c); }
-        else actual = { texto: u, caja: c, letras: esLetra ? [c] : [], pegada };
+        if (sigue) { sigue.texto += u; sigue.caja = unir(sigue.caja, c); sigue.glifos!.push([u, c]); if (esLetra) sigue.letras.push(c); }
+        else actual = { texto: u, caja: c, letras: esLetra ? [c] : [], pegada, glifos: [[u, c]] };
         if (!vertical && s.tam && sep > 0.35 * s.tam && !g.isSpace) espacio();
       }
       x += vertical ? w - sep * s.sentido : w + sep * s.sentido;

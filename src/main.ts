@@ -102,7 +102,7 @@ function aviso(clase: string, motivo: string, cita: string, boton?: HTMLElement,
 }
 
 function pintarAvisos(i: Informe) {
-  const peso = (h: Hallazgo) => (h.ordenes.length ? 0 : h.estado === "oculto" ? 1 : 2);
+  const peso = (h: Hallazgo) => (h.ordenes.length ? 0 : h.estado === "oculto" && !h.suelto ? 1 : 2);
   const lista = i.paginas.flatMap((p) => p.hallazgos.map((h) => ({ p, h })))
     .filter(({ p, h }) => h.motivo !== "escaneo" || h.ordenes.length || sinComprobarAlaVista(p)).sort((a, b) => peso(a.h) - peso(b.h));
   const nodos: HTMLElement[] = lista.slice(0, 30).map(({ p, h }) => {
@@ -112,8 +112,9 @@ function pintarAvisos(i: Informe) {
       hoja.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     };
     const boton = el("button", { type: "button", onclick: ir }, i.paginasTotales > 1 ? `Ver en la página ${p.numero}` : "Ver en la hoja");
-    const nota = h.ordenes.length ? (h.motivo === "escaneo" ? `${ES_ORDEN} Mira si esa frase sale en la hoja.` : ES_ORDEN) : undefined;
-    return aviso(h.ordenes.length ? "orden" : h.estado === "oculto" ? "" : "suave", EXPLICACION[h.motivo], h.texto, boton, nota);
+    const nota = h.ordenes.length ? (h.motivo === "escaneo" ? `${ES_ORDEN} Mira si esa frase sale en la hoja.` : ES_ORDEN)
+      : h.cambia && `El archivo dice «${h.cambia.lee}» y en la hoja se lee «${h.cambia.ves}».`;
+    return aviso(h.ordenes.length ? "orden" : h.estado === "oculto" && !h.suelto ? "" : "suave", h.suelto ? "Son letras o cifras sueltas que no se ven" : EXPLICACION[h.motivo], h.texto, boton, nota);
   });
   if (lista.length > 30) nodos.push(el("p", {}, `Hay ${lista.length - 30} textos más, marcados en el texto que lee la IA.`));
   for (const e of i.extras) if (e.ordenes.length) nodos.push(aviso("orden", `No sale en la hoja. Está en: ${e.sitio.toLowerCase()}`, e.texto, undefined, ES_ORDEN));

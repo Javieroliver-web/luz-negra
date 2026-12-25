@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comparar, repartir, SIN_TANDA, type Caja } from "../src/nucleo/visible";
+import { cambiaEn, comparar, repartir, SIN_TANDA, type Caja } from "../src/nucleo/visible";
 
 const lienzo = (rgb: number[], w = 60, h = 30) => {
   const data = new Uint8ClampedArray(w * h * 4);
@@ -30,6 +30,13 @@ describe("comparar con y sin el texto", () => {
     expect(comparar(foto, foto, letras).fondoConDibujo).toBe(true);
     expect(comparar(lienzo([9, 9, 9]), lienzo([9, 9, 9]), letras).fondoConDibujo).toBe(false);
   });
+});
+
+it("encuentra lo que se dibuja alrededor sin contar lo que se le dice", () => {
+  const con = pintar(lienzo(BLANCO), 30, 20, 36, 26, NEGRO), zona: Caja = { x0: 5, y0: 5, x1: 50, y1: 29 };
+  expect(cambiaEn(con, lienzo(BLANCO), zona, [], 4)).toBe(true);
+  expect(cambiaEn(con, lienzo(BLANCO), zona, [{ x0: 29, y0: 19, x1: 37, y1: 27 }], 4)).toBe(false);
+  expect(cambiaEn(con, lienzo(BLANCO), { ...zona, x1: 20 }, [], 4)).toBe(false);
 });
 
 describe("repartir en tandas", () => {

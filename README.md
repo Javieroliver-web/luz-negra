@@ -27,13 +27,16 @@ Después una lista de frases en español y en inglés marca lo que parece una or
 | Prueba | Resultado |
 |---|---|
 | Textos ocultos de 21 maneras, 3 frases cada una | 63 de 63 encontrados enteros |
-| Textos que casi no se distinguen, de 4 maneras | 12 de 12 avisados |
-| Documentos normales difíciles: blanco sobre foto, sombras, letra legal de 5 puntos… | 0 avisos falsos en 45 |
+| Una cifra, un signo o un «no» escondidos junto a texto normal, de 20 maneras | 20 de 20 encontrados |
+| Textos que casi no se distinguen, de 6 maneras | 14 de 14 avisados |
+| Documentos normales difíciles: blanco sobre foto, sombras, letra legal de 5 puntos, fórmulas, viñetas, importes… | 0 avisos falsos en 55 |
 | Hojas escaneadas con texto encima | 3 de 3 marcadas como «no se puede comprobar» |
 
 El banco es propio y los umbrales se ajustaron mirándolo, así que esos números dicen que funciona con lo previsto, no que acierte siempre. Siete de esas maneras engañaban a la primera versión: las encontró una revisión hecha a propósito para romperla, y seguro que quedan más. Se repite con `pnpm evaluar`.
 
-También lo pasé por 214 PDF reales de mi ordenador (1.357 páginas, 0,2 segundos por página). 21 tenían texto oculto. Casi todo era inocente: campos de formulario cortados, un número de página debajo de un código QR o la firma del programa que creó el archivo. Pero tres apuntes descargados llevaban el mismo código escondido en sus páginas, y un PDF de ejercicios escondía un mensaje para la IA de los alumnos.
+Lo oculto puede ser muy corto: un 9 blanco delante de «500 EUR» o un «no» que cambia una frase. Cuando pasa, el aviso dice lo que pone el archivo y lo que se lee en la hoja. También lo probé con 65 manuales públicos (858 páginas, casi todos de R, con fórmulas y gráficas): solo salen avisos en 5, por ejemplo en rótulos de gráficas que la hoja corta.
+
+La primera versión, que todavía no miraba las letras sueltas, la pasé por 214 PDF reales de mi ordenador (1.357 páginas, 0,2 segundos por página). 21 tenían texto oculto. Casi todo era inocente: campos de formulario cortados, un número de página debajo de un código QR o la firma del programa que creó el archivo. Pero tres apuntes descargados llevaban el mismo código escondido en sus páginas, y un PDF de ejercicios escondía un mensaje para la IA de los alumnos.
 
 ## Lo que no detecta
 

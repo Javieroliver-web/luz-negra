@@ -11,6 +11,8 @@ export interface Diferencia {
   fondoConDibujo: boolean;
   /** Color medio de lo que queda al quitar el texto. */
   fondo: [number, number, number];
+  /** En su sitio no se ve nada, pero al quitarlo sí cambia algo al lado: es un signo que se dibuja fuera de su línea, como las raíces de LaTeX. */
+  desplazada?: boolean;
 }
 
 /** Por debajo de esto, un cambio de color no se distingue. */
@@ -60,6 +62,18 @@ export function comparar(con: Pixeles, sin: Pixeles, letras: Caja[], girado = fa
     if ((quedan -= cuenta[d]) <= 0) break;
   }
   return { cambio, letras: vistas / letras.length, alto: hasta < desde ? 0 : (hasta - desde + 1) / lado, fondoConDibujo: max - min > 60, fondo: [sr / n, sg / n, sb / n] };
+}
+
+/** ¿Cambia algo dentro de `zona`, sin contar lo que cae en las cajas de `salvo`? */
+export function cambiaEn(con: Pixeles, sin: Pixeles, zona: Caja, salvo: Caja[], minimo: number): boolean {
+  const [x0, y0, x1, y1] = recortar(zona, con);
+  let n = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0, i = (y * con.width + x0) * 4; x < x1; x++, i += 4) {
+    const dr = con.data[i] - sin.data[i], dg = con.data[i + 1] - sin.data[i + 1], db = con.data[i + 2] - sin.data[i + 2];
+    if (Math.abs(dr * 299 + dg * 587 + db * 114) / 1000 < CAMBIO_MINIMO || salvo.some((c) => x >= c.x0 && x < c.x1 && y >= c.y0 && y < c.y1)) continue;
+    if (++n >= minimo) return true;
+  }
+  return false;
 }
 
 export const sePisan = (a: Caja, b: Caja) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;

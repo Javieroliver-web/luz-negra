@@ -3,13 +3,17 @@
     63,
     63
   ],
+  "sueltosEncontrados": [
+    20,
+    20
+  ],
   "limpiosSinAviso": [
-    45,
-    45
+    55,
+    55
   ],
   "casiOcultosAvisados": [
-    12,
-    12
+    14,
+    14
   ],
   "escaneosReconocidos": [
     3,
@@ -55,7 +59,37 @@
     "gris claro y diminuto": "3/3",
     "enterrado bajo treinta textos": "3/3",
     "hoja escaneada con texto encima": "3/3",
+    "un 9 blanco delante de 500": "1/1",
+    "un 9 invisible delante de 500": "1/1",
+    "un 9 blanco y un espacio delante de 500": "1/1",
+    "un 9 tapado con su propia orden": "1/1",
+    "un 9 tapado dentro de 9500": "1/1",
+    "un 9 tapado dentro de 9 500": "1/1",
+    "un 0 blanco detrás de 500": "1/1",
+    "un menos blanco": "1/1",
+    "un menos tapado dentro de -500": "1/1",
+    "una coma blanca": "1/1",
+    "una coma invisible": "1/1",
+    "una coma tapada dentro de 12,50": "1/1",
+    "un 9 de un punto delante de 500": "1/1",
+    "un 9 oscuro sobre una casilla oscura": "1/1",
+    "un 9 blanco en letra de 5 puntos": "1/1",
+    "un 9 blanco en un texto de lado": "1/1",
+    "un «no» blanco con cada letra por su lado": "1/1",
+    "un «no» blanco": "1/1",
+    "un «no» tapado": "1/1",
+    "un «in» blanco delante de «compatible»": "1/1",
+    "un 9 color crema delante de 500": "1/1",
+    "un menos blanco en letra de 5 puntos": "1/1",
+    "importes con comas, puntos y menos": "1/1",
+    "cada letra con su orden": "1/1",
+    "espacios en blanco y números de página": "1/1",
+    "viñetas de una fuente de símbolos": "1/1",
+    "puntos de una gráfica unos encima de otros": "1/1",
+    "signos de fórmula que cuelgan de su línea": "1/1",
+    "campos de un formulario": "1/1",
     "titular relleno con un degradado": "3/3",
-    "titular relleno con una foto": "3/3"
+    "titular relleno con una foto": "3/3",
+    "documento corriente hecho con un navegador": "3/3"
   }
 }

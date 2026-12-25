@@ -76,6 +76,9 @@ comprobar("el texto del PDF no se convierte en HTML", (await h.$$("#texto img, #
 await h.click("#copiar");
 const copiado = await h.evaluate(() => navigator.clipboard.readText());
 comprobar("copiar deja fuera lo oculto", /negrita/.test(copiado) && !/ignore/.test(copiado), copiado);
+await subir(h, "factura9.pdf", pdf([linea("Total a pagar:") + "1 g BT /F 12 Tf 129 700 Td (9) Tj ET 0 g BT /F 12 Tf 135.7 700 Td (500 EUR) Tj ET"]));
+await listo(h, "factura9.pdf");
+comprobar("una cifra blanca pegada a un importe se enseña", (await titular(h)) === "Este PDF tiene texto que tú no ves" && /dice «Total a pagar: 9500 EUR» y en la hoja se lee «Total a pagar: 500 EUR»/.test((await h.textContent("#avisos"))!), [await titular(h), await h.textContent("#avisos")]);
 const doc = await PDFDocument.create();
 doc.addPage();
 await subir(h, "vacio.pdf", Buffer.from(await doc.save()));

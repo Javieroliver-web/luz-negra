@@ -1,13 +1,13 @@
 import * as pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { interpretar, PdfComplejo, type Fuente, type Lista, type Trozo } from "./interpretar";
-import { comparar, repartir, SIN_TANDA, type Caja, type Pixeles } from "./visible";
-import { invisiblesEn, leer, montar, type Fragmento, type Hallazgo } from "./clasificar";
+import { cambiaEn, comparar, repartir, SIN_TANDA, type Caja, type Pixeles } from "./visible";
+import { dudosa, invisiblesEn, leer, montar, partir, type Fragmento, type Hallazgo } from "./clasificar";
 import { buscarOrdenes } from "./ordenes";
 import { caracteresInvisibles } from "./unicode";
 
 export const MAX_PAGINAS = 60;
-const MAX_TANDAS = 24, LADO_MAXIMO = 2400, SEGUNDOS_POR_PAGINA = 20;
+const MAX_TANDAS = 24, MAX_VUELTAS = 12, LADO_MAXIMO = 2400, SEGUNDOS_POR_PAGINA = 20;
 
 export interface Pagina { numero: number; ancho: number; alto: number; imagen: Blob; fragmentos: Fragmento[]; hallazgos: Hallazgo[]; ordenesVisibles: string[] }
 export interface Extra { sitio: string; texto: string; ordenes: string[] }
@@ -60,6 +60,12 @@ const encoger = (c: Caja): Caja => {
   const dx = Math.min(2, (c.x1 - c.x0) * 0.1), dy = (c.y1 - c.y0) * 0.15;
   return { x0: c.x0 + dx, y0: c.y0 + dy, x1: c.x1 - dx, y1: c.y1 - dy };
 };
+/** Donde caería el dibujo de un signo que cuelga de su línea: las raíces y llaves grandes de LaTeX miden hasta tres letras. */
+const alrededor = (c: Caja, girado: boolean): Caja => {
+  const h = girado ? c.x1 - c.x0 : c.y1 - c.y0;
+  return girado ? { x0: c.x0 - h * 3.2, y0: c.y0 - h, x1: c.x1 + h * 3.2, y1: c.y1 + h } : { x0: c.x0 - h, y0: c.y0 - h, x1: c.x1 + h, y1: c.y1 + h * 3.2 };
+};
+const agrandar = (c: Caja): Caja => { const m = Math.max(2, Math.min(c.x1 - c.x0, c.y1 - c.y0) * 0.15); return { x0: c.x0 - m, y0: c.y0 - m, x1: c.x1 + m, y1: c.y1 + m }; };
 const respirar = () => new Promise((r) => setTimeout(r));
 
 async function analizarPagina(doc: PDFDocumentProxy, numero: number, senal: AbortSignal): Promise<Pagina> {
@@ -76,16 +82,29 @@ async function analizarPagina(doc: PDFDocumentProxy, numero: number, senal: Abor
   const conLetras = (t: Trozo) => /[\p{L}\p{N}]/u.test(t.texto), juzgados = [...conTexto.filter(conLetras), ...conTexto.filter((t) => !conLetras(t))];
   const tandas = new Map<Trozo, number>(), reparto = repartir(juzgados.map((t) => ({ texto: t.texto, caja: encoger(t.caja) })), MAX_TANDAS);
   juzgados.forEach((t, i) => tandas.set(t, reparto[i]));
+  const dibujarSin = async (suyos: Trozo[]) => {
+    const ops = new Set(suyos.map((t) => t.op)), moldes = suyos.filter((t) => t.hasta > t.op);
+    return (await dibujar(pagina, escala, (op) => ops.has(op) || moldes.some((t) => op >= t.op && op < t.hasta), senal)).pixeles;
+  };
   const sin: Pixeles[] = [], cuantas = reparto.reduce((a, b) => Math.max(a, b), SIN_TANDA) + 1;
-  for (let n = 0; n < cuantas; n++) {
-    const suyos = juzgados.filter((_, i) => reparto[i] === n), ops = new Set(suyos.map((t) => t.op)), moldes = suyos.filter((t) => t.hasta > t.op);
-    sin.push((await dibujar(pagina, escala, (op) => ops.has(op) || moldes.some((t) => op >= t.op && op < t.hasta), senal)).pixeles);
-  }
+  for (let n = 0; n < cuantas; n++) sin.push(await dibujarSin(juzgados.filter((_, i) => reparto[i] === n)));
   await respirar();
   const palabras = conTexto.flatMap((t) => {
-    const tanda = tandas.get(t)!;
-    return t.palabras.map((p) => ({ t, p, dif: tanda === SIN_TANDA ? undefined : comparar(con.pixeles, sin[tanda], p.letras.map(encoger), t.girado) }));
+    const tanda = tandas.get(t)!, medir = (letras: Caja[]) => comparar(con.pixeles, sin[tanda], letras.map(encoger), t.girado);
+    const suyas = t.palabras.flatMap((p) => partir({ t, p, dif: tanda === SIN_TANDA ? undefined : medir(p.letras) }, medir));
+    t.palabras = suyas.map((m) => m.p);
+    return suyas;
   });
+  // Los trocitos que no se ven en su sitio se quitan otra vez, lejos unos de otros, por si se dibujan un poco más allá
+  const dudas = palabras.filter(dudosa), zonas = dudas.map(({ t, p }) => alrededor(p.caja, t.girado)), vueltas = repartir(dudas.map(({ p }, i) => ({ texto: p.texto, caja: zonas[i] })), MAX_VUELTAS);
+  for (let n = Math.max(SIN_TANDA, ...vueltas); n > SIN_TANDA; n--) {
+    const pixeles = await dibujarSin(dudas.filter((_, i) => vueltas[i] === n).map((m) => m.t));
+    dudas.forEach((m, i) => {
+      if (vueltas[i] !== n) return;
+      const { x0, y0, x1, y1 } = m.p.caja;
+      if (cambiaEn(con.pixeles, pixeles, zonas[i], m.t.palabras.map((p) => agrandar(p.caja)), Math.max(4, (x1 - x0) * (y1 - y0) * 0.01))) m.dif!.desplazada = true;
+    });
+  }
   const { fragmentos, hallazgos } = montar(palabras, dibujo, numero, ancho, alto);
   const imagen = await new Promise<Blob>((si, no) => con.canvas.toBlob((b) => (b ? si(b) : no(new Error("No se ha podido dibujar la página"))), "image/webp", 0.9));
   pagina.cleanup();
