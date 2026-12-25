@@ -2,6 +2,7 @@
   "name": "luz-negra",
   "version": "1.0.0",
   "private": true,
+  "packageManager": "pnpm@11.1.3",
   "type": "module",
   "description": "Enseña el texto de un PDF que una IA lee y tú no ves. Todo en el navegador.",
   "license": "MIT",

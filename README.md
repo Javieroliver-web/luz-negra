@@ -1,5 +1,7 @@
 # Luz Negra
 
+[![Pruebas](https://github.com/Javieroliver-web/luz-negra/actions/workflows/pruebas.yml/badge.svg)](https://github.com/Javieroliver-web/luz-negra/actions/workflows/pruebas.yml)
+
 Abres un PDF, le pasas la lámpara y ves el texto que una IA lee y tú no.
 
 ![Un currículum de ejemplo bajo la lámpara](docs/portada.png)
