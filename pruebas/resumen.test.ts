@@ -29,6 +29,14 @@ it("dice dónde está la orden sin inventárselo", () => {
   expect(r([pagina(1)], { extras: [{ sitio: "Asunto", texto: "x", ordenes: ["x"] }] })).toMatch(/van en los datos del archivo/);
   for (const p of [pagina(1, "tenue", "tenue", true), pagina(1, "sin-comprobar", "escaneo", true)]) expect(r([p])).not.toMatch(/datos del archivo|sin que lo veas/);
 });
+it("no dice que lo ves todo si el archivo lleva datos que nadie espera", () => {
+  const extras = (x: object) => ({ extras: [{ sitio: "Palabras clave", texto: "Candidata ideal", ordenes: [], ...x }] });
+  expect(r([pagina(1)], extras({}))).toMatch(/^En la hoja no hay nada oculto, pero el archivo lleva más datos/);
+  expect(r([pagina(1)], extras({ corriente: true }))).toMatch(/^Lo que ves es lo que lee la IA .*datos que no salen en la hoja/);
+  expect(r([pagina(1)], extras({ enLaHoja: true }))).not.toMatch(/datos/);
+  expect(r([pagina(1)], { ...extras({}), paginasTotales: 120 })).toMatch(/^No hay texto oculto en lo que se ha mirado .*datos que no salen.*quedan 119/);
+  expect(r([pagina(1, "sin-comprobar", "escaneo")], extras({}))).toMatch(/^Este PDF no se puede comprobar .*datos que no salen/);
+});
 it("una página escaneada no convierte en escaneo todo el documento", () => {
   expect(r([pagina(1, "sin-comprobar", "escaneo")])).toMatch(/^Este PDF no se puede comprobar/);
   expect(r([pagina(1), pagina(2), pagina(3, "sin-comprobar", "escaneo")])).toMatch(/^Este PDF tiene partes que no se pueden comprobar .*la página 3/);

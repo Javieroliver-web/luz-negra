@@ -65,6 +65,7 @@ main.vacio { min-height: 75vh; }
 .aviso .nota { margin-top: .6rem; }
 .aviso.suave { background: var(--claro); color: var(--tinta); }
 .aviso.suave blockquote { color: var(--tinta); }
+.aviso.datos blockquote { white-space: pre-line; font-size: 1rem; font-weight: 400; }
 .titulo-texto { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .4rem 1rem; margin: 0 0 .7rem; min-height: 2.6rem; }
 #avisos:not(:empty) { margin-bottom: 1.8rem; }
 h2 { font-size: 1.35rem; letter-spacing: -.02em; line-height: 1.2; }

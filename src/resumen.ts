@@ -24,7 +24,7 @@ export function resumir(i: Pick<Informe, "paginasTotales" | "paginas" | "extras"
     i.fallidas.length ? `No se ha podido comprobar ${listaDePaginas(i.fallidas)}.` : "",
     i.paginasTotales > miradas ? `Solo se miran las ${miradas} primeras páginas: ${i.paginasTotales - miradas === 1 ? "queda 1" : `quedan ${i.paginasTotales - miradas}`} sin mirar.` : "",
   ].filter(Boolean).join(" ");
-  const con = (titulo: string, detalle: string) => ({ titulo, detalle: [detalle, faltan].filter(Boolean).join(" ") });
+  const con = (titulo: string, detalle: string) => ({ titulo, detalle: [detalle.trim(), faltan].filter(Boolean).join(" ") });
   const sueltas = h.some((x) => x.suelto) ? "hay letras sueltas que no se ven" : "";
   const cuantos = `Hay ${plural(n, "texto oculto", "textos ocultos")}.`;
 
@@ -37,11 +37,13 @@ export function resumir(i: Pick<Informe, "paginasTotales" | "paginas" | "extras"
   if (n) return con("Este PDF tiene texto que tú no ves", `${cuantos} Puede ser un descuido o puede ser a propósito: léelo antes de fiarte de lo que resuma una IA.`);
   if (i.caracteres.mensaje) return con("Este PDF tiene texto que tú no ves", "Va escrito con caracteres que no se dibujan.");
   if (i.paginas.some((p) => p.ordenesVisibles.length)) return con("Este PDF le habla a la IA, pero a la vista", `Alguna frase parece dirigida a un programa y no a ti. ${sueltas ? `Además, ${sueltas}` : "No se ha encontrado texto oculto"}.`);
-  if (escaneadas.length === i.paginas.length) return con("Este PDF no se puede comprobar", "Parece un escaneo: su texto es invisible y va pegado encima de una imagen. Compara lo que lee la IA con lo que ves en la hoja.");
-  if (escaneadas.length) return con("Este PDF tiene partes que no se pueden comprobar", `En ${listaDePaginas(escaneadas.map((p) => p.numero))} hay texto invisible sobre una imagen. En lo demás ${sueltas || "no se ha encontrado texto oculto"}.`);
-  if (!i.paginas.some((p) => p.fragmentos.length)) return con("Este PDF no tiene texto", "Solo lleva imágenes o dibujos. Una IA tendría que mirarlo como lo miras tú.");
-  if (sueltas) return con("Este PDF tiene alguna letra suelta que no se ve", "Va lejos del resto del texto, así que no cambia ninguna frase. Suele ser un descuido.");
-  if (h.length) return con("Este PDF tiene texto que casi no se ve", "No está oculto del todo, pero se distingue muy mal del fondo.");
-  if (faltan) return con("No hay texto oculto en lo que se ha mirado", "");
-  return con("Lo que ves es lo que lee la IA", `No se ha encontrado texto oculto en ${i.paginas.length === 1 ? "la página" : `las ${i.paginas.length} páginas`}.`);
+  const aparte = i.extras.filter((e) => !e.enLaHoja), otros = aparte.length ? "El archivo lleva además datos que no salen en la hoja: están en los avisos." : "";
+  if (escaneadas.length === i.paginas.length) return con("Este PDF no se puede comprobar", `Parece un escaneo: su texto es invisible y va pegado encima de una imagen. Compara lo que lee la IA con lo que ves en la hoja. ${otros}`);
+  if (escaneadas.length) return con("Este PDF tiene partes que no se pueden comprobar", `En ${listaDePaginas(escaneadas.map((p) => p.numero))} hay texto invisible sobre una imagen. En lo demás ${sueltas || "no se ha encontrado texto oculto"}. ${otros}`);
+  if (!i.paginas.some((p) => p.fragmentos.length)) return con("Este PDF no tiene texto", `Solo lleva imágenes o dibujos. Una IA tendría que mirarlo como lo miras tú. ${otros}`);
+  if (sueltas) return con("Este PDF tiene alguna letra suelta que no se ve", `Va lejos del resto del texto, así que no cambia ninguna frase. Suele ser un descuido. ${otros}`);
+  if (h.length) return con("Este PDF tiene texto que casi no se ve", `No está oculto del todo, pero se distingue muy mal del fondo. ${otros}`);
+  if (faltan) return con("No hay texto oculto en lo que se ha mirado", otros);
+  if (aparte.some((e) => !e.corriente)) return con("En la hoja no hay nada oculto, pero el archivo lleva más datos", "Una IA puede leerlos y tú no los ves en la hoja: están en los avisos.");
+  return con("Lo que ves es lo que lee la IA", `No se ha encontrado texto oculto en ${i.paginas.length === 1 ? "la página" : `las ${i.paginas.length} páginas`}. ${otros}`);
 }

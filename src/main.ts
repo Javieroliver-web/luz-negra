@@ -118,6 +118,8 @@ function pintarAvisos(i: Informe) {
   });
   if (lista.length > 30) nodos.push(el("p", {}, `Hay ${lista.length - 30} textos más, marcados en el texto que lee la IA.`));
   for (const e of i.extras) if (e.ordenes.length) nodos.push(aviso("orden", `No sale en la hoja. Está en: ${e.sitio.toLowerCase()}`, e.texto, undefined, ES_ORDEN));
+  const datos = i.extras.filter((e) => !e.ordenes.length && !e.enLaHoja);
+  if (datos.length) nodos.push(aviso("suave datos", "Son datos del archivo que no salen en la hoja", datos.slice(0, 30).map((e) => `${e.sitio}: ${e.texto}`).join("\n"), undefined, datos.length > 30 ? `Hay ${datos.length - 30} más al final del texto que lee la IA.` : undefined));
   const { total, mensaje } = i.caracteres;
   if (mensaje) nodos.push(aviso("orden", "Hay un mensaje escrito con letras que no se dibujan", mensaje));
   else if (total) nodos.push(aviso("suave", "Hay caracteres que no se dibujan", plural(total, "carácter invisible entre las letras", "caracteres invisibles entre las letras")));

@@ -2,15 +2,24 @@ import * as pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { interpretar, PdfComplejo, type Fuente, type Lista, type Trozo } from "./interpretar";
 import { cambiaEn, comparar, repartir, SIN_TANDA, type Caja, type Pixeles } from "./visible";
-import { dudosa, invisiblesEn, leer, montar, partir, type Fragmento, type Hallazgo } from "./clasificar";
+import { buscarEnLargo, saleEn, soloLetras, textoDeAdjunto, textosDeXmp } from "./datos";
+import { dudosa, invisiblesEn, leer, montar, partir, textoLimpio, type Fragmento, type Hallazgo } from "./clasificar";
 import { buscarOrdenes } from "./ordenes";
 import { caracteresInvisibles } from "./unicode";
 
 export const MAX_PAGINAS = 60;
-const MAX_TANDAS = 24, MAX_VUELTAS = 12, LADO_MAXIMO = 2400, SEGUNDOS_POR_PAGINA = 20;
+const MAX_TANDAS = 24, MAX_VUELTAS = 12, LADO_MAXIMO = 2400, SEGUNDOS_POR_PAGINA = 20, MAX_ADJUNTOS = 20, SEGUNDOS_POR_ADJUNTO = 5;
+/** Un título o un texto alternativo más largo que esto ya no es corriente. */
+const DATO_LARGO = 300;
 
 export interface Pagina { numero: number; ancho: number; alto: number; imagen: Blob; fragmentos: Fragmento[]; hallazgos: Hallazgo[]; ordenesVisibles: string[] }
-export interface Extra { sitio: string; texto: string; ordenes: string[] }
+export interface Extra {
+  sitio: string; texto: string; ordenes: string[];
+  /** Es un dato que lleva casi cualquier archivo, como el título o el autor. */
+  corriente?: boolean;
+  /** También se lee en la hoja. */
+  enLaHoja?: boolean;
+}
 export interface Informe {
   paginasTotales: number; paginas: Pagina[]; extras: Extra[];
   /** Páginas que no se han podido comprobar: tardan demasiado o están mal hechas. */
@@ -112,34 +121,72 @@ async function analizarPagina(doc: PDFDocumentProxy, numero: number, senal: Abor
 }
 
 type Marcador = { title: string; items: Marcador[] };
+type Nodo = { alt?: string; children?: Nodo[] };
 
-async function buscarExtras(doc: PDFDocumentProxy, paginas: Pagina[]): Promise<Extra[]> {
-  const extras: Extra[] = [];
-  const poner = (sitio: string, texto: unknown, siempre = true) => {
-    if (typeof texto !== "string" || !texto.trim()) return;
-    const ordenes = buscarOrdenes(texto.slice(0, 20_000));
-    if (siempre || ordenes.length) extras.push({ sitio, texto: texto.trim().slice(0, 2_000), ordenes });
+async function buscarExtras(doc: PDFDocumentProxy, paginas: Pagina[], senal: AbortSignal): Promise<Extra[]> {
+  const extras: Extra[] = [], puestos = new Set<string>(), hoja = soloLetras(paginas.map((p) => textoLimpio(p.fragmentos)).join("\n"));
+  /** `corriente`: es normal que un archivo lo lleve. Si `siempre` es falso, solo se enseña cuando parece una orden. */
+  const poner = (sitio: string, largo: unknown, { siempre = true, corriente = false } = {}) => {
+    if (typeof largo !== "string" || !largo.trim()) return;
+    const { texto, ordenes } = buscarEnLargo(largo);
+    if ((!siempre && !ordenes.length) || puestos.has(siempre ? sitio + texto : texto)) return;
+    puestos.add(texto).add(sitio + texto);
+    extras.push({ sitio, texto, ordenes, corriente: corriente && texto.length <= DATO_LARGO, enLaHoja: saleEn(texto, hoja) });
   };
-  const { info } = await doc.getMetadata().catch(() => ({ info: {} }));
+  const { info, metadata } = await doc.getMetadata().catch(() => ({ info: {}, metadata: null }));
   const i = info as Record<string, unknown>;
-  poner("Título del archivo", i.Title);
+  poner("Título del archivo", i.Title, { corriente: true });
   poner("Asunto", i.Subject);
   poner("Palabras clave", i.Keywords);
-  poner("Autor", i.Author);
+  poner("Autor", i.Author, { corriente: true });
+  for (const k of ["Creator", "Producer"]) poner("Programa que creó el archivo", i[k], { siempre: false });
   for (const [k, v] of Object.entries((i.Custom as object) ?? {})) poner(`Propiedad «${k}»`, v);
-  for (const [k] of (await doc.getAttachments().catch(() => null)) ?? []) poner("Archivo adjunto", String(k));
-  const marcadores = (l: Marcador[] | null, nivel = 0): void => l?.forEach((m) => { poner("Marcador del índice", m.title, false); if (nivel < 8) marcadores(m.items, nivel + 1); });
+  // Los metadatos XMP suelen repetir los de arriba: solo se enseña lo que aportan
+  const xmp = textosDeXmp(String(metadata?.getRaw() ?? "")), dichos = soloLetras(extras.map((e) => e.texto).join("\n"));
+  for (const { sitio, texto } of xmp) {
+    if (sitio && !saleEn(texto, dichos)) poner(sitio, texto, { corriente: sitio === "Título del archivo" || sitio === "Autor" });
+    else poner("Metadatos XMP", texto, { siempre: false });
+  }
+  if (!extras.some((e) => e.ordenes.length)) poner("Metadatos XMP", xmp.map((x) => x.texto).join(" "), { siempre: false });
+  const marcadores = (l: Marcador[] | null, nivel = 0): void => l?.forEach((m) => { poner("Marcador del índice", m.title, { siempre: false }); if (nivel < 8) marcadores(m.items, nivel + 1); });
   marcadores((await doc.getOutline().catch(() => null)) as Marcador[] | null);
+  const adjuntos = new Map<string, { filename: string; description?: string }>((await doc.getAttachments().catch(() => null)) ?? []);
   for (const { numero: n } of paginas) {
-    for (const a of await (await doc.getPage(n)).getAnnotations().catch(() => [])) {
+    senal.throwIfAborted();
+    const pagina = await doc.getPage(n);
+    for (const a of await pagina.getAnnotations().catch(() => [])) {
       if (a.subtype === "Popup") continue;
-      poner(a.subtype === "Link" ? `Descripción de un enlace, página ${n}` : `Comentario, página ${n}`, a.contentsObj?.str);
+      if (a.fileId && a.file) adjuntos.set(a.fileId, a.file);
+      const enlace = a.subtype === "Link";
+      poner(enlace ? `Descripción de un enlace, página ${n}` : `Comentario, página ${n}`, a.contentsObj?.str, { corriente: enlace });
       // 2 = oculto, 32 = no se ve en pantalla. Los demás campos ya salen dibujados; su valor solo interesa si lleva una orden
-      if (a.subtype === "Widget") poner(`Campo de formulario, página ${n}`, [a.fieldValue].flat().join(" "), !!(a.annotationFlags & 34));
+      if (a.subtype === "Widget") {
+        poner(`Campo de formulario, página ${n}`, [a.fieldValue].flat().join(" "), { siempre: !!(a.annotationFlags & 34) });
+        poner(`Ayuda de un campo, página ${n}`, a.alternativeText, { siempre: false });
+      }
+    }
+    const nodos: Nodo[] = [((await pagina.getStructTree().catch(() => null)) ?? {}) as Nodo];
+    for (let nodo = nodos.pop(); nodo; nodo = nodos.pop()) {
+      poner(`Texto alternativo, página ${n}`, nodo.alt, { siempre: (nodo.alt?.length ?? 0) > 3, corriente: true });
+      for (const hijo of nodo.children?.toReversed() ?? []) nodos.push(hijo);
     }
   }
+  // Los adjuntos van al final: uno hecho para atascar no se lleva por delante lo demás
+  for (const [id, { filename, description }] of [...adjuntos].slice(0, MAX_ADJUNTOS)) {
+    const datos = await conTope(doc.getAttachmentContent(id), senal).catch(() => null), texto = datos && textoDeAdjunto(datos as unknown as Uint8Array);
+    poner("Archivo adjunto", texto === null ? `${filename} (no se ha podido mirar por dentro)` : filename);
+    poner(`Descripción del adjunto «${filename}»`, description);
+    poner(`Contenido del adjunto «${filename}»`, texto);
+  }
+  if (adjuntos.size > MAX_ADJUNTOS) poner("Archivos adjuntos", `Hay ${adjuntos.size - MAX_ADJUNTOS} más sin mirar`);
   return extras;
 }
+/** Lo que tarda demasiado se deja sin mirar. */
+const conTope = <T>(p: Promise<T>, senal: AbortSignal) => new Promise<T>((si, no) => {
+  const reloj = setTimeout(() => no(new PdfComplejo("tarda demasiado")), SEGUNDOS_POR_ADJUNTO * 1000);
+  senal.addEventListener("abort", () => no(senal.reason), { once: true });
+  p.then(si, no).finally(() => clearTimeout(reloj));
+});
 
 /** Analiza un PDF. Si se aborta `senal`, para donde esté y lanza el error de cancelación. */
 export async function analizar(datos: ArrayBuffer, avance: (hechas: number, total: number) => void = () => {}, senal = new AbortController().signal, segundos = SEGUNDOS_POR_PAGINA): Promise<Informe> {
@@ -167,7 +214,7 @@ export async function analizar(datos: ArrayBuffer, avance: (hechas: number, tota
         if (tope.signal.aborted && fallidas.length > 1) { for (let m = n + 1; m <= total; m++) fallidas.push(m); break; }
       } finally { clearTimeout(reloj); }
     }
-    const extras = fallidas.length === total ? [] : await buscarExtras(doc, paginas);
+    const extras = fallidas.length === total ? [] : await buscarExtras(doc, paginas, senal);
     const c = [...paginas.map((p) => invisiblesEn(p.fragmentos)), ...extras.map((e) => caracteresInvisibles(e.texto))];
     return { paginasTotales: doc.numPages, paginas, extras, fallidas, caracteres: { total: c.reduce((s, x) => s + x.total, 0), mensaje: c.map((x) => x.mensaje).join("") } };
   } finally {
