@@ -10,6 +10,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "ejemplos": "tsx herramientas/crear-ejemplos.ts",
+    "imagen": "tsx herramientas/imagen-compartir.ts",
     "test": "vitest run",
     "probar-web": "tsx pruebas/web.ts && tsx pruebas/uso.ts",
     "evaluar": "tsx evaluacion/evaluar.ts"
