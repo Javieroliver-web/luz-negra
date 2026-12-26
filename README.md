@@ -46,6 +46,7 @@ La primera versión, que todavía no miraba las letras sueltas, la pasé por 214
 - **Fuentes trucadas**, que dibujan una letra y dicen otra, y el texto de sustitución (`ActualText`) que algunos lectores usan en su lugar.
 - **Órdenes escritas dentro de una imagen.**
 - **Adjuntos que no son de texto.** De otro PDF, un Word o una imagen que vaya dentro solo dice el nombre y avisa de que no lo ha podido mirar. De los de texto lee los primeros 300 KB, y como mucho 20 adjuntos.
+- **Datos que rellenan los programas.** Del programa que creó el archivo y de los campos técnicos de los metadatos (historial, fuentes, colores) solo avisa si parecen una orden o son larguísimos. En los campos que no conoce, si llevan tres palabras o más.
 - **Intenciones.** Un texto oculto puede ser un descuido. Hay que leerlo.
 
 Mira las 60 primeras páginas de cada archivo y dedica como mucho 20 segundos a cada una. Si deja algo sin mirar, lo dice.

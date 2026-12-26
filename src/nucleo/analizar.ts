@@ -2,19 +2,19 @@ import * as pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { interpretar, PdfComplejo, type Fuente, type Lista, type Trozo } from "./interpretar";
 import { cambiaEn, comparar, repartir, SIN_TANDA, type Caja, type Pixeles } from "./visible";
-import { buscarEnLargo, saleEn, soloLetras, textoDeAdjunto, textosDeXmp } from "./datos";
+import { DATO_LARGO, mirar, saleEn, soloLetras, textoDeAdjunto, textosDeXmp } from "./datos";
 import { dudosa, invisiblesEn, leer, montar, partir, textoLimpio, type Fragmento, type Hallazgo } from "./clasificar";
 import { buscarOrdenes } from "./ordenes";
-import { caracteresInvisibles } from "./unicode";
+import type { Invisibles } from "./unicode";
 
 export const MAX_PAGINAS = 60;
 const MAX_TANDAS = 24, MAX_VUELTAS = 12, LADO_MAXIMO = 2400, SEGUNDOS_POR_PAGINA = 20, MAX_ADJUNTOS = 20, SEGUNDOS_POR_ADJUNTO = 5;
-/** Un título o un texto alternativo más largo que esto ya no es corriente. */
-const DATO_LARGO = 300;
 
 export interface Pagina { numero: number; ancho: number; alto: number; imagen: Blob; fragmentos: Fragmento[]; hallazgos: Hallazgo[]; ordenesVisibles: string[] }
 export interface Extra {
   sitio: string; texto: string; ordenes: string[];
+  /** Letras que no caben en `texto`. */
+  faltan?: number;
   /** Es un dato que lleva casi cualquier archivo, como el título o el autor. */
   corriente?: boolean;
   /** También se lee en la hoja. */
@@ -123,15 +123,17 @@ async function analizarPagina(doc: PDFDocumentProxy, numero: number, senal: Abor
 type Marcador = { title: string; items: Marcador[] };
 type Nodo = { alt?: string; children?: Nodo[] };
 
-async function buscarExtras(doc: PDFDocumentProxy, paginas: Pagina[], senal: AbortSignal): Promise<Extra[]> {
-  const extras: Extra[] = [], puestos = new Set<string>(), hoja = soloLetras(paginas.map((p) => textoLimpio(p.fragmentos)).join("\n"));
-  /** `corriente`: es normal que un archivo lo lleve. Si `siempre` es falso, solo se enseña cuando parece una orden. */
+async function buscarExtras(doc: PDFDocumentProxy, paginas: Pagina[], senal: AbortSignal): Promise<{ extras: Extra[]; invisibles: Invisibles[] }> {
+  const extras: Extra[] = [], invisibles: Invisibles[] = [], puestos = new Set<string>(), hoja = soloLetras(paginas.map((p) => textoLimpio(p.fragmentos)).join("\n"));
+  /** `corriente`: es normal que un archivo lo lleve. Si `siempre` es falso, solo se enseña cuando parece una orden o lleva un mensaje invisible. */
   const poner = (sitio: string, largo: unknown, { siempre = true, corriente = false } = {}) => {
-    if (typeof largo !== "string" || !largo.trim()) return;
-    const { texto, ordenes } = buscarEnLargo(largo);
-    if ((!siempre && !ordenes.length) || puestos.has(siempre ? sitio + texto : texto)) return;
-    puestos.add(texto).add(sitio + texto);
-    extras.push({ sitio, texto, ordenes, corriente: corriente && texto.length <= DATO_LARGO, enLaHoja: saleEn(texto, hoja) });
+    const entero = typeof largo === "string" ? largo.trim() : "";
+    if (!entero || puestos.has(siempre ? sitio + entero : entero)) return;
+    const { invisibles: raros, ...dato } = mirar(entero, hoja);
+    if (!siempre && !dato.ordenes.length && !raros.mensaje) return;
+    if (!puestos.has(entero)) invisibles.push(raros);
+    puestos.add(entero).add(sitio + entero);
+    extras.push({ sitio, ...dato, corriente: corriente && entero.length <= DATO_LARGO });
   };
   const { info, metadata } = await doc.getMetadata().catch(() => ({ info: {}, metadata: null }));
   const i = info as Record<string, unknown>;
@@ -139,7 +141,7 @@ async function buscarExtras(doc: PDFDocumentProxy, paginas: Pagina[], senal: Abo
   poner("Asunto", i.Subject);
   poner("Palabras clave", i.Keywords);
   poner("Autor", i.Author, { corriente: true });
-  for (const k of ["Creator", "Producer"]) poner("Programa que creó el archivo", i[k], { siempre: false });
+  for (const k of ["Creator", "Producer"]) poner("Programa que creó el archivo", i[k], { siempre: String(i[k] ?? "").length > DATO_LARGO });
   for (const [k, v] of Object.entries((i.Custom as object) ?? {})) poner(`Propiedad «${k}»`, v);
   // Los metadatos XMP suelen repetir los de arriba: solo se enseña lo que aportan
   const xmp = textosDeXmp(String(metadata?.getRaw() ?? "")), dichos = soloLetras(extras.map((e) => e.texto).join("\n"));
@@ -147,7 +149,9 @@ async function buscarExtras(doc: PDFDocumentProxy, paginas: Pagina[], senal: Abo
     if (sitio && !saleEn(texto, dichos)) poner(sitio, texto, { corriente: sitio === "Título del archivo" || sitio === "Autor" });
     else poner("Metadatos XMP", texto, { siempre: false });
   }
-  if (!extras.some((e) => e.ordenes.length)) poner("Metadatos XMP", xmp.map((x) => x.texto).join(" "), { siempre: false });
+  // Una orden partida entre varios campos
+  const junto = mirar(xmp.map((x) => x.texto).join(" "), hoja);
+  if (junto.ordenes.length && !extras.some((e) => e.ordenes.length)) extras.push({ sitio: "Metadatos XMP", ...junto });
   const marcadores = (l: Marcador[] | null, nivel = 0): void => l?.forEach((m) => { poner("Marcador del índice", m.title, { siempre: false }); if (nivel < 8) marcadores(m.items, nivel + 1); });
   marcadores((await doc.getOutline().catch(() => null)) as Marcador[] | null);
   const adjuntos = new Map<string, { filename: string; description?: string }>((await doc.getAttachments().catch(() => null)) ?? []);
@@ -179,7 +183,7 @@ async function buscarExtras(doc: PDFDocumentProxy, paginas: Pagina[], senal: Abo
     poner(`Contenido del adjunto «${filename}»`, texto);
   }
   if (adjuntos.size > MAX_ADJUNTOS) poner("Archivos adjuntos", `Hay ${adjuntos.size - MAX_ADJUNTOS} más sin mirar`);
-  return extras;
+  return { extras, invisibles };
 }
 /** Lo que tarda demasiado se deja sin mirar. */
 const conTope = <T>(p: Promise<T>, senal: AbortSignal) => new Promise<T>((si, no) => {
@@ -214,8 +218,8 @@ export async function analizar(datos: ArrayBuffer, avance: (hechas: number, tota
         if (tope.signal.aborted && fallidas.length > 1) { for (let m = n + 1; m <= total; m++) fallidas.push(m); break; }
       } finally { clearTimeout(reloj); }
     }
-    const extras = fallidas.length === total ? [] : await buscarExtras(doc, paginas, senal);
-    const c = [...paginas.map((p) => invisiblesEn(p.fragmentos)), ...extras.map((e) => caracteresInvisibles(e.texto))];
+    const { extras, invisibles } = fallidas.length === total ? { extras: [], invisibles: [] } : await buscarExtras(doc, paginas, senal);
+    const c = [...paginas.map((p) => invisiblesEn(p.fragmentos)), ...invisibles];
     return { paginasTotales: doc.numPages, paginas, extras, fallidas, caracteres: { total: c.reduce((s, x) => s + x.total, 0), mensaje: c.map((x) => x.mensaje).join("") } };
   } finally {
     senal.removeEventListener("abort", soltar);

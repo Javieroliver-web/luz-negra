@@ -2,7 +2,7 @@ import "@fontsource-variable/familjen-grotesk";
 import "./estilo.css";
 import * as pdfjs from "pdfjs-dist";
 import urlWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { analizar, type Informe, type Pagina } from "./nucleo/analizar";
+import { analizar, type Extra, type Informe, type Pagina } from "./nucleo/analizar";
 import { EXPLICACION, textoLimpio, type Hallazgo } from "./nucleo/clasificar";
 import { resumir, sinComprobarAlaVista } from "./resumen";
 
@@ -94,6 +94,7 @@ function pintarHoja(p: Pagina, i: Informe): HTMLElement[] {
 }
 
 const ES_ORDEN = "Parece una orden para una IA.";
+const textoDe = (e: Extra) => e.texto + (e.faltan ? ` […] (${e.faltan.toLocaleString("es")} letras más que no caben aquí)` : "");
 function aviso(clase: string, motivo: string, cita: string, boton?: HTMLElement, nota?: string) {
   const e = el("article", { className: `aviso ${clase}` }, el("p", {}, el("span", {}, motivo)), el("blockquote", { tabIndex: cita.length > 400 ? 0 : -1 }, cita));
   if (boton) e.firstElementChild!.append(boton);
@@ -117,9 +118,9 @@ function pintarAvisos(i: Informe) {
     return aviso(h.ordenes.length ? "orden" : h.estado === "oculto" && !h.suelto ? "" : "suave", h.suelto ? "Son letras o cifras sueltas que no se ven" : EXPLICACION[h.motivo], h.texto, boton, nota);
   });
   if (lista.length > 30) nodos.push(el("p", {}, `Hay ${lista.length - 30} textos más, marcados en el texto que lee la IA.`));
-  for (const e of i.extras) if (e.ordenes.length) nodos.push(aviso("orden", `No sale en la hoja. Está en: ${e.sitio.toLowerCase()}`, e.texto, undefined, ES_ORDEN));
+  for (const e of i.extras) if (e.ordenes.length) nodos.push(aviso("orden", `No sale en la hoja. Está en: ${e.sitio.toLowerCase()}`, textoDe(e), undefined, ES_ORDEN));
   const datos = i.extras.filter((e) => !e.ordenes.length && !e.enLaHoja);
-  if (datos.length) nodos.push(aviso("suave datos", "Son datos del archivo que no salen en la hoja", datos.slice(0, 30).map((e) => `${e.sitio}: ${e.texto}`).join("\n"), undefined, datos.length > 30 ? `Hay ${datos.length - 30} más al final del texto que lee la IA.` : undefined));
+  if (datos.length) nodos.push(aviso("suave datos", "Son datos del archivo que no salen en la hoja", datos.slice(0, 30).map((e) => `${e.sitio}: ${textoDe(e)}`).join("\n"), undefined, datos.length > 30 ? `Hay ${datos.length - 30} más al final del texto que lee la IA.` : undefined));
   const { total, mensaje } = i.caracteres;
   if (mensaje) nodos.push(aviso("orden", "Hay un mensaje escrito con letras que no se dibujan", mensaje));
   else if (total) nodos.push(aviso("suave", "Hay caracteres que no se dibujan", plural(total, "carácter invisible entre las letras", "caracteres invisibles entre las letras")));
@@ -137,7 +138,7 @@ function pintarTexto(i: Informe) {
       else nodos.push(el("mark", { className: f.orden ? "orden" : f.estado, title: EXPLICACION[f.motivo!] }, f.texto));
     });
   }
-  if (i.extras.length) nodos.push(nodos.length ? "\n\n" : "", `Datos del archivo\n${i.extras.map((e) => `${e.sitio}: ${e.texto}`).join("\n")}`);
+  if (i.extras.length) nodos.push(nodos.length ? "\n\n" : "", `Datos del archivo\n${i.extras.map((e) => `${e.sitio}: ${textoDe(e)}`).join("\n")}`);
   texto.replaceChildren(...(nodos.some((n) => n !== "") ? nodos : ["Nada. Este archivo no lleva texto."]));
   texto.scrollTop = 0;
 }
