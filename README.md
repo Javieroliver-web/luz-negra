@@ -47,6 +47,7 @@ La primera versión, que todavía no miraba las letras sueltas, la pasé por 214
 - **Órdenes escritas dentro de una imagen.**
 - **Adjuntos que no son de texto.** De otro PDF, un Word o una imagen que vaya dentro solo dice el nombre y avisa de que no lo ha podido mirar. De los de texto lee los primeros 300 KB, y como mucho 20 adjuntos.
 - **Datos que rellenan los programas.** Del programa que creó el archivo y de los campos técnicos de los metadatos (historial, fuentes, colores) solo avisa si parecen una orden o son larguísimos. En los campos que no conoce, si llevan tres palabras o más.
+- **Metadatos en sitios raros:** los que se le ponen a una sola página, o los del archivo sin la marca que dice que lo son.
 - **Intenciones.** Un texto oculto puede ser un descuido. Hay que leerlo.
 
 Mira las 60 primeras páginas de cada archivo y dedica como mucho 20 segundos a cada una. Si deja algo sin mirar, lo dice.

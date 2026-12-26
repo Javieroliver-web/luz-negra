@@ -2,7 +2,7 @@ import * as pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { interpretar, PdfComplejo, type Fuente, type Lista, type Trozo } from "./interpretar";
 import { cambiaEn, comparar, repartir, SIN_TANDA, type Caja, type Pixeles } from "./visible";
-import { DATO_LARGO, mirar, saleEn, soloLetras, textoDeAdjunto, textosDeXmp } from "./datos";
+import { DATO_LARGO, esFrase, mirar, saleEn, soloLetras, textoDeAdjunto, textosDeXmp } from "./datos";
 import { dudosa, invisiblesEn, leer, montar, partir, textoLimpio, type Fragmento, type Hallazgo } from "./clasificar";
 import { buscarOrdenes } from "./ordenes";
 import type { Invisibles } from "./unicode";
@@ -123,6 +123,9 @@ async function analizarPagina(doc: PDFDocumentProxy, numero: number, senal: Abor
 type Marcador = { title: string; items: Marcador[] };
 type Nodo = { alt?: string; children?: Nodo[] };
 
+/** Propiedades que apuntan solas LaTeX, Word, InDesign… */
+const DE_PROGRAMAS = /^(PTEX|GTS_|ICNApp|MSIP_|ContentTypeId$|SourceModified$|rgid$)/;
+
 async function buscarExtras(doc: PDFDocumentProxy, paginas: Pagina[], senal: AbortSignal): Promise<{ extras: Extra[]; invisibles: Invisibles[] }> {
   const extras: Extra[] = [], invisibles: Invisibles[] = [], puestos = new Set<string>(), hoja = soloLetras(paginas.map((p) => textoLimpio(p.fragmentos)).join("\n"));
   /** `corriente`: es normal que un archivo lo lleve. Si `siempre` es falso, solo se enseña cuando parece una orden o lleva un mensaje invisible. */
@@ -142,7 +145,7 @@ async function buscarExtras(doc: PDFDocumentProxy, paginas: Pagina[], senal: Abo
   poner("Palabras clave", i.Keywords);
   poner("Autor", i.Author, { corriente: true });
   for (const k of ["Creator", "Producer"]) poner("Programa que creó el archivo", i[k], { siempre: String(i[k] ?? "").length > DATO_LARGO });
-  for (const [k, v] of Object.entries((i.Custom as object) ?? {})) poner(`Propiedad «${k}»`, v);
+  for (const [k, v] of (i.Custom as Map<string, unknown> | undefined) ?? []) poner(`Propiedad «${k}»`, v, { siempre: !DE_PROGRAMAS.test(k), corriente: k === "Company" || !esFrase(String(v)) });
   // Los metadatos XMP suelen repetir los de arriba: solo se enseña lo que aportan
   const xmp = textosDeXmp(String(metadata?.getRaw() ?? "")), dichos = soloLetras(extras.map((e) => e.texto).join("\n"));
   for (const { sitio, texto } of xmp) {
