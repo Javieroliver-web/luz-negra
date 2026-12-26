@@ -31,6 +31,7 @@ it("una frase en un campo desconocido se enseña con su nombre; lo que ponen los
     + `<stEvt:parameters xmlns:stEvt="http://ns.adobe.com/xap/1.0/sType/ResourceEvent#">converted from application/x to pdf</stEvt:parameters>`
     + `<raro:id ${ns}>uuid:a1bc-de23-fabc-dead</raro:id><raro:foto ${ns}>${("/9j/4AAQSkZJRgABAgEASABI".repeat(4) + "\n").repeat(5)}</raro:foto>`;
   expect(enseñados(programa)).toEqual([]);
+  expect(enseñados(xmp(`<photoshop:ICCProfile xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/">Coated FOGRA39 (ISO 12647-2:2004)</photoshop:ICCProfile>`))).toEqual([]);
   expect(textosDeXmp(programa).map((t) => t.texto)).toContain("Adobe InDesign CC 2017 (Windows)"); // por si fuera una orden
 });
 it("no se le escapa nada por cómo esté escrito el XML", () => {

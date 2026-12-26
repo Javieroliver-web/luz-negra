@@ -145,7 +145,11 @@ async function buscarExtras(doc: PDFDocumentProxy, paginas: Pagina[], senal: Abo
   poner("Palabras clave", i.Keywords);
   poner("Autor", i.Author, { corriente: true });
   for (const k of ["Creator", "Producer"]) poner("Programa que creó el archivo", i[k], { siempre: String(i[k] ?? "").length > DATO_LARGO });
-  for (const [k, v] of (i.Custom as Map<string, unknown> | undefined) ?? []) poner(`Propiedad «${k}»`, v, { siempre: !DE_PROGRAMAS.test(k), corriente: k === "Company" || !esFrase(String(v)) });
+  for (const [k, v] of (i.Custom as Map<string, unknown> | undefined) ?? []) {
+    // El valor puede ser un número, un sí/no o un «nombre» del PDF, y la orden puede ir en el nombre de la propiedad
+    const valor = String((v as { name?: string } | null)?.name ?? v ?? ""), deTexto = esFrase(k) || mirar(k, hoja).ordenes.length > 0;
+    poner(`Propiedad «${deTexto ? "sin nombre" : k}»`, deTexto ? `${k}: ${valor}` : valor, { siempre: deTexto || !DE_PROGRAMAS.test(k) || valor.length > DATO_LARGO, corriente: !deTexto && (k === "Company" || !esFrase(valor)) });
+  }
   // Los metadatos XMP suelen repetir los de arriba: solo se enseña lo que aportan
   const xmp = textosDeXmp(String(metadata?.getRaw() ?? "")), dichos = soloLetras(extras.map((e) => e.texto).join("\n"));
   for (const { sitio, texto } of xmp) {

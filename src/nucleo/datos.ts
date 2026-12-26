@@ -7,7 +7,7 @@ const CAMPOS = new Map([
   [`${DC}title`, "Título del archivo"], [`${DC}creator`, "Autor"], [`${DC}description`, "Descripción del archivo"], [`${DC}subject`, "Palabras clave"], [`${PDF}keywords`, "Palabras clave"],
 ]);
 /** Los que rellenan los programas (cuál es, historial, fuentes, colores): solo interesan si llevan una orden o son larguísimos. */
-const DE_PROGRAMAS = /^(adobe:ns:meta\/xmptk|http:\/\/ns\.adobe\.com\/(pdf\/1\.3\/producer|xap\/1\.0\/(creatortool|(stype|g|t)\/.*))|http:\/\/www\.aiim\.org\/pdfa\/ns\/.*)$/i;
+const DE_PROGRAMAS = /^(adobe:ns:meta\/xmptk|http:\/\/ns\.adobe\.com\/(pdf\/1\.3\/producer|xap\/1\.0\/(creatortool|(stype|g|t)\/.*)|photoshop\/1\.0\/(iccprofile|colormode))|http:\/\/www\.aiim\.org\/pdfa\/ns\/.*)$/i;
 const MAXIMO = 300_000, VENTANA = 2_000, SOLAPE = 400;
 /** Un título, un texto alternativo o el nombre de un programa más largo que esto ya no es corriente. */
 export const DATO_LARGO = 300;
